@@ -27,11 +27,13 @@ server = Server("auto-prdgen-server")
 
 # Auto-PRDGen commands mapping
 COMMANDS = {
-    "prd-init": "Generate a new PRD document",
-    "prd-update": "Update an existing PRD document", 
+    # PRD Management
+    "prd-init": "Generate a comprehensive PRD document (24 sections including architecture, security, API design, and more)",
+    "prd-update": "Update an existing PRD document",
     "prd-compare": "Compare different versions of PRD documents",
     "prd-validate": "Validate PRD quality and completeness",
     "prd-complexity": "Analyze PRD complexity and provide insights",
+    # Task Management
     "task-init": "Generate tasks from PRD with specified detail level",
     "task-research": "Generate research-backed tasks from PRD",
     "task-update": "Update task status and details",
@@ -41,7 +43,26 @@ COMMANDS = {
     "task-deps": "Manage task dependencies",
     "task-complexity": "Analyze task complexity",
     "task-export": "Export tasks to various formats",
-    "nl-command": "Execute natural language commands"
+    # Architecture & Design
+    "arch-gen": "Generate system architecture document (components, data flow, infrastructure, security, observability, ADRs)",
+    "tech-stack": "Generate AI-powered tech stack recommendations (frontend, backend, DB, infra, AI/ML, DevOps)",
+    "design-spec": "Generate complete design specification (design system, components, layouts, accessibility, motion design)",
+    "api-design": "Generate API design document (endpoints, schemas, auth, webhooks, error handling, SDK guidelines)",
+    "db-schema": "Generate database schema design (ERD, SQL schemas, indexes, migrations, data privacy, scaling)",
+    "user-flows": "Generate user flow documentation (critical flows, screen inventory, state machines, notifications)",
+    # Engineering & Planning
+    "agent-skills": "Generate AI agent skills & automation document (agent roles, SKILL.md definitions, workflows, orchestration)",
+    "sprint-plan": "Generate sprint planning document (sprint breakdown, velocity, milestones, release planning)",
+    "testing-strategy": "Generate comprehensive testing strategy (unit, integration, e2e, performance, security, accessibility)",
+    "security-audit": "Generate security audit document (threat model, STRIDE, OWASP Top 10, compliance, incident response)",
+    "impl-guide": "Generate implementation guide (project structure, build order, coding patterns, deployment guide)",
+    "cost-estimation": "Generate cost estimation document (infrastructure costs, third-party services, team, TCO)",
+    "competitive-analysis": "Generate competitive analysis (market landscape, competitor matrix, strategic recommendations)",
+    # All-in-One
+    "full-spec": "Generate complete unified product specification combining all aspects into one document",
+    "generate-all": "Generate ALL documents at once (13+ documents from a single PRD)",
+    # Natural Language
+    "nl-command": "Execute commands using natural language queries"
 }
 
 # Auto-PRDGen project root path
@@ -368,7 +389,44 @@ async def handle_list_tools() -> List[types.Tool]:
             }
         )
     )
-    
+
+    # Add specialized document generation tools
+    doc_gen_tools = [
+        ("generate_architecture", "Generate a system architecture document from PRD (components, data flow, infrastructure, security, observability)", "arch-gen"),
+        ("generate_tech_stack", "Generate AI-powered tech stack recommendations from PRD (frontend, backend, DB, infra, AI/ML)", "tech-stack"),
+        ("generate_design_spec", "Generate a design specification from PRD (design system, components, layouts, accessibility)", "design-spec"),
+        ("generate_api_design", "Generate an API design document from PRD (endpoints, schemas, auth, webhooks)", "api-design"),
+        ("generate_db_schema", "Generate a database schema design from PRD (ERD, SQL, indexes, migrations)", "db-schema"),
+        ("generate_agent_skills", "Generate AI agent skills & automation document from PRD (agent roles, SKILL.md, workflows)", "agent-skills"),
+        ("generate_sprint_plan", "Generate a sprint planning document from PRD and tasks", "sprint-plan"),
+        ("generate_user_flows", "Generate user flow documentation from PRD (flows, screens, state machines)", "user-flows"),
+        ("generate_testing_strategy", "Generate a testing strategy from PRD (unit, integration, e2e, perf, security)", "testing-strategy"),
+        ("generate_security_audit", "Generate a security audit document from PRD (threat model, OWASP, compliance)", "security-audit"),
+        ("generate_impl_guide", "Generate an implementation guide from PRD (project structure, build order, patterns)", "impl-guide"),
+        ("generate_cost_estimation", "Generate a cost estimation from PRD (infrastructure, services, team, TCO)", "cost-estimation"),
+        ("generate_competitive_analysis", "Generate a competitive analysis from PRD (market, competitors, strategy)", "competitive-analysis"),
+        ("generate_full_spec", "Generate a complete unified product specification from PRD", "full-spec"),
+        ("generate_all_documents", "Generate ALL documents at once from PRD (13+ documents!)", "generate-all"),
+    ]
+
+    for tool_name, tool_desc, _cmd in doc_gen_tools:
+        tools.append(
+            types.Tool(
+                name=tool_name,
+                description=tool_desc,
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "project_name": {
+                            "type": "string",
+                            "description": "Project name"
+                        }
+                    },
+                    "required": ["project_name"]
+                }
+            )
+        )
+
     return tools
 
 async def execute_auto_prdgen_command(command: str, args: List[str], working_dir: str = None) -> Dict[str, Any]:
@@ -779,12 +837,56 @@ async def handle_call_tool(name: str, arguments: dict) -> List[types.TextContent
             
             return [types.TextContent(type="text", text=content)]
         
+        elif name.startswith("generate_"):
+            # Handle all specialized document generation tools
+            doc_tool_to_command = {
+                "generate_architecture": "arch-gen",
+                "generate_tech_stack": "tech-stack",
+                "generate_design_spec": "design-spec",
+                "generate_api_design": "api-design",
+                "generate_db_schema": "db-schema",
+                "generate_agent_skills": "agent-skills",
+                "generate_sprint_plan": "sprint-plan",
+                "generate_user_flows": "user-flows",
+                "generate_testing_strategy": "testing-strategy",
+                "generate_security_audit": "security-audit",
+                "generate_impl_guide": "impl-guide",
+                "generate_cost_estimation": "cost-estimation",
+                "generate_competitive_analysis": "competitive-analysis",
+                "generate_full_spec": "full-spec",
+                "generate_all_documents": "generate-all",
+            }
+
+            command = doc_tool_to_command.get(name)
+            if command:
+                project_name = arguments.get("project_name", "")
+                args = ["--project-name", project_name] if project_name else []
+                result = await execute_auto_prdgen_command(command, args)
+
+                if result["success"]:
+                    content = f"Document generated successfully via '{command}':\n\n"
+                    content += f"Full command: {result['command']}\n\n"
+                    if result["stdout"]:
+                        content += f"Output:\n{result['stdout']}\n"
+                else:
+                    content = f"Document generation failed via '{command}':\n\n"
+                    content += f"Full command: {result['command']}\n"
+                    content += f"Return code: {result['returncode']}\n\n"
+                    if result["stderr"]:
+                        content += f"Error:\n{result['stderr']}\n"
+                    if "error" in result:
+                        content += f"Exception: {result['error']}\n"
+
+                return [types.TextContent(type="text", text=content)]
+            else:
+                return [types.TextContent(type="text", text=f"Unknown generate tool: {name}")]
+
         else:
             return [types.TextContent(
-                type="text", 
+                type="text",
                 text=f"Unknown tool: {name}"
             )]
-            
+
     except Exception as e:
         logger.error(f"Error in tool {name}: {e}")
         return [types.TextContent(
@@ -868,6 +970,15 @@ Please follow these steps to create a comprehensive PRD:
 4. **Validate**: Use `auto_prdgen_prd_validate` to ensure the PRD meets quality standards
 
 5. **Analyze Complexity**: Run `auto_prdgen_prd_complexity` to understand the project's complexity and resource requirements
+
+6. **Generate Architecture**: Use `generate_architecture` to create a system architecture document
+
+7. **Generate Tech Stack**: Use `generate_tech_stack` for AI-powered tech stack recommendations
+
+8. **Generate All Documents**: Use `generate_all_documents` to create ALL 13+ documents at once:
+   - System Architecture, Tech Stack, Design Spec, API Design, Database Schema
+   - User Flows, Testing Strategy, Security Audit, Implementation Guide
+   - Cost Estimation, Competitive Analysis, Agent Skills, Sprint Plan
 
 Start by initializing the PRD and gathering the necessary information about the project."""
 

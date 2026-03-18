@@ -1913,6 +1913,283 @@ def handle_research_backed_tasks(args):
     colored_print(RESEARCH_TASKS_GENERATED, Fore.GREEN)
     colored_print(f"All research-backed tasks converted to Markdown files in '{tasks_dir}' directory.", Fore.GREEN)
 
+def _generate_document_from_prd(args, prompt_template, start_msg, success_msg, saved_msg, output_filename, doc_title, extra_format_args=None):
+    """Generic handler for generating a document from a PRD using an LLM prompt."""
+    project_name = getattr(args, 'project_name', None)
+
+    display_header("Auto-PRDGen", doc_title)
+    colored_print(start_msg, Fore.CYAN)
+
+    project_dir, prd_content = select_project_and_load_prd(project_name)
+    if not project_dir or not prd_content:
+        return
+
+    model = genai.GenerativeModel(MODEL_NAME)
+    format_args = {"prd_content": prd_content}
+    if extra_format_args:
+        format_args.update(extra_format_args)
+
+    prompt = prompt_template.format(**format_args)
+
+    try:
+        result = llm_call_with_progress(model, prompt, start_msg.replace("...", ""))
+
+        output_file = project_dir / output_filename
+        with open(output_file, 'w', encoding='utf-8') as f:
+            f.write(f"# {doc_title}\n\n{result}")
+
+        colored_print(success_msg, Fore.GREEN)
+        colored_print(saved_msg.format(filename=output_file.resolve()), Fore.GREEN)
+
+    except Exception as e:
+        colored_print(f"Error generating {doc_title.lower()}: {e}", Fore.RED)
+
+
+def handle_arch_gen(args):
+    """Generate a comprehensive system architecture document from PRD."""
+    _generate_document_from_prd(
+        args, ARCHITECTURE_GENERATION_PROMPT,
+        ARCH_GEN_START, ARCH_GEN_SUCCESS, ARCH_GEN_SAVED,
+        "architecture.md", "System Architecture Document"
+    )
+
+
+def handle_tech_stack(args):
+    """Generate a tech stack recommendation document from PRD."""
+    _generate_document_from_prd(
+        args, TECH_STACK_RECOMMENDATION_PROMPT,
+        TECH_STACK_START, TECH_STACK_SUCCESS, TECH_STACK_SAVED,
+        "tech_stack.md", "Tech Stack Recommendation"
+    )
+
+
+def handle_design_spec(args):
+    """Generate a design specification document from PRD."""
+    _generate_document_from_prd(
+        args, DESIGN_SPEC_GENERATION_PROMPT,
+        DESIGN_SPEC_START, DESIGN_SPEC_SUCCESS, DESIGN_SPEC_SAVED,
+        "design_spec.md", "Design Specification"
+    )
+
+
+def handle_api_design(args):
+    """Generate an API design document from PRD."""
+    _generate_document_from_prd(
+        args, API_DESIGN_PROMPT,
+        API_DESIGN_START, API_DESIGN_SUCCESS, API_DESIGN_SAVED,
+        "api_design.md", "API Design Document"
+    )
+
+
+def handle_db_schema(args):
+    """Generate a database schema design document from PRD."""
+    _generate_document_from_prd(
+        args, DATABASE_SCHEMA_PROMPT,
+        DB_SCHEMA_START, DB_SCHEMA_SUCCESS, DB_SCHEMA_SAVED,
+        "db_schema.md", "Database Schema Design"
+    )
+
+
+def handle_agent_skills(args):
+    """Generate an agent skills & automation document from PRD."""
+    _generate_document_from_prd(
+        args, AGENT_SKILLS_GENERATION_PROMPT,
+        AGENT_SKILLS_START, AGENT_SKILLS_SUCCESS, AGENT_SKILLS_SAVED,
+        "agent_skills.md", "Agent Skills & Automation"
+    )
+
+
+def handle_sprint_plan(args):
+    """Generate a sprint planning document from PRD and tasks."""
+    project_name = getattr(args, 'project_name', None)
+
+    display_header("Auto-PRDGen", "Sprint Planning Document")
+    colored_print(SPRINT_PLAN_START, Fore.CYAN)
+
+    project_dir, prd_content = select_project_and_load_prd(project_name)
+    if not project_dir or not prd_content:
+        return
+
+    # Load tasks if available
+    tasks_content = "No tasks generated yet. Generate sprint plan based on PRD sections."
+    tasks_file = project_dir / "tasks.json"
+    if tasks_file.exists():
+        try:
+            with open(tasks_file, 'r', encoding='utf-8') as f:
+                tasks_data = json.load(f)
+            tasks_content = json.dumps(tasks_data, indent=2)
+        except Exception:
+            pass
+
+    model = genai.GenerativeModel(MODEL_NAME)
+    prompt = SPRINT_PLANNING_PROMPT.format(prd_content=prd_content, tasks_content=tasks_content)
+
+    try:
+        result = llm_call_with_progress(model, prompt, "Generating sprint plan")
+
+        output_file = project_dir / "sprint_plan.md"
+        with open(output_file, 'w', encoding='utf-8') as f:
+            f.write(f"# Sprint Planning Document\n\n{result}")
+
+        colored_print(SPRINT_PLAN_SUCCESS, Fore.GREEN)
+        colored_print(SPRINT_PLAN_SAVED.format(filename=output_file.resolve()), Fore.GREEN)
+
+    except Exception as e:
+        colored_print(f"Error generating sprint plan: {e}", Fore.RED)
+
+
+def handle_user_flows(args):
+    """Generate user flow documentation from PRD."""
+    _generate_document_from_prd(
+        args, USER_FLOW_GENERATION_PROMPT,
+        USER_FLOW_START, USER_FLOW_SUCCESS, USER_FLOW_SAVED,
+        "user_flows.md", "User Flow Documentation"
+    )
+
+
+def handle_testing_strategy(args):
+    """Generate a testing strategy document from PRD."""
+    _generate_document_from_prd(
+        args, TESTING_STRATEGY_PROMPT,
+        TESTING_STRATEGY_START, TESTING_STRATEGY_SUCCESS, TESTING_STRATEGY_SAVED,
+        "testing_strategy.md", "Testing Strategy"
+    )
+
+
+def handle_security_audit(args):
+    """Generate a security audit document from PRD."""
+    _generate_document_from_prd(
+        args, SECURITY_AUDIT_PROMPT,
+        SECURITY_AUDIT_START, SECURITY_AUDIT_SUCCESS, SECURITY_AUDIT_SAVED,
+        "security_audit.md", "Security Audit & Hardening"
+    )
+
+
+def handle_impl_guide(args):
+    """Generate an implementation guide from PRD."""
+    _generate_document_from_prd(
+        args, IMPLEMENTATION_GUIDE_PROMPT,
+        IMPL_GUIDE_START, IMPL_GUIDE_SUCCESS, IMPL_GUIDE_SAVED,
+        "implementation_guide.md", "Implementation Guide"
+    )
+
+
+def handle_cost_estimation(args):
+    """Generate a cost estimation document from PRD."""
+    _generate_document_from_prd(
+        args, COST_ESTIMATION_PROMPT,
+        COST_EST_START, COST_EST_SUCCESS, COST_EST_SAVED,
+        "cost_estimation.md", "Cost Estimation & Resource Planning"
+    )
+
+
+def handle_competitive_analysis(args):
+    """Generate a competitive analysis document from PRD."""
+    _generate_document_from_prd(
+        args, COMPETITIVE_ANALYSIS_PROMPT,
+        COMP_ANALYSIS_START, COMP_ANALYSIS_SUCCESS, COMP_ANALYSIS_SAVED,
+        "competitive_analysis.md", "Competitive Analysis"
+    )
+
+
+def handle_full_spec(args):
+    """Generate a complete unified product specification from PRD."""
+    _generate_document_from_prd(
+        args, FULL_SPEC_GENERATION_PROMPT,
+        FULL_SPEC_START, FULL_SPEC_SUCCESS, FULL_SPEC_SAVED,
+        "full_specification.md", "Complete Product Specification"
+    )
+
+
+def handle_generate_all(args):
+    """Generate ALL documents from a PRD in sequence."""
+    project_name = getattr(args, 'project_name', None)
+
+    display_header("Auto-PRDGen", "Generate All Documents")
+    colored_print(GENERATE_ALL_START, Fore.CYAN)
+
+    project_dir, prd_content = select_project_and_load_prd(project_name)
+    if not project_dir or not prd_content:
+        return
+
+    # Define all documents to generate
+    documents = [
+        ("System Architecture", ARCHITECTURE_GENERATION_PROMPT, "architecture.md", {}),
+        ("Tech Stack Recommendation", TECH_STACK_RECOMMENDATION_PROMPT, "tech_stack.md", {}),
+        ("Design Specification", DESIGN_SPEC_GENERATION_PROMPT, "design_spec.md", {}),
+        ("API Design", API_DESIGN_PROMPT, "api_design.md", {}),
+        ("Database Schema", DATABASE_SCHEMA_PROMPT, "db_schema.md", {}),
+        ("User Flows", USER_FLOW_GENERATION_PROMPT, "user_flows.md", {}),
+        ("Testing Strategy", TESTING_STRATEGY_PROMPT, "testing_strategy.md", {}),
+        ("Security Audit", SECURITY_AUDIT_PROMPT, "security_audit.md", {}),
+        ("Implementation Guide", IMPLEMENTATION_GUIDE_PROMPT, "implementation_guide.md", {}),
+        ("Cost Estimation", COST_ESTIMATION_PROMPT, "cost_estimation.md", {}),
+        ("Competitive Analysis", COMPETITIVE_ANALYSIS_PROMPT, "competitive_analysis.md", {}),
+        ("Agent Skills", AGENT_SKILLS_GENERATION_PROMPT, "agent_skills.md", {}),
+    ]
+
+    total = len(documents)
+    model = genai.GenerativeModel(MODEL_NAME)
+    progress = ProgressBar(total=total, desc="Generating documents")
+
+    generated = 0
+    failed = 0
+
+    for i, (doc_name, prompt_template, filename, extra_args) in enumerate(documents):
+        colored_print(GENERATE_ALL_PROGRESS.format(doc_name=doc_name, current=i+1, total=total), Fore.CYAN)
+
+        format_args = {"prd_content": prd_content}
+        format_args.update(extra_args)
+
+        try:
+            prompt = prompt_template.format(**format_args)
+            result = llm_call_with_progress(model, prompt, f"Generating {doc_name}")
+
+            output_file = project_dir / filename
+            with open(output_file, 'w', encoding='utf-8') as f:
+                f.write(f"# {doc_name}\n\n{result}")
+
+            generated += 1
+            colored_print(f"  {doc_name} saved to {output_file.name}", Fore.GREEN)
+
+        except Exception as e:
+            failed += 1
+            colored_print(f"  Error generating {doc_name}: {e}", Fore.RED)
+
+        progress.set_progress(i + 1)
+
+    progress.finish()
+
+    # Generate sprint plan separately (needs tasks)
+    colored_print(GENERATE_ALL_PROGRESS.format(doc_name="Sprint Plan", current=total+1, total=total+1), Fore.CYAN)
+    tasks_content = "No tasks generated yet."
+    tasks_file = project_dir / "tasks.json"
+    if tasks_file.exists():
+        try:
+            with open(tasks_file, 'r', encoding='utf-8') as f:
+                tasks_data = json.load(f)
+            tasks_content = json.dumps(tasks_data, indent=2)
+        except Exception:
+            pass
+
+    try:
+        sprint_prompt = SPRINT_PLANNING_PROMPT.format(prd_content=prd_content, tasks_content=tasks_content)
+        result = llm_call_with_progress(model, sprint_prompt, "Generating Sprint Plan")
+        output_file = project_dir / "sprint_plan.md"
+        with open(output_file, 'w', encoding='utf-8') as f:
+            f.write(f"# Sprint Planning Document\n\n{result}")
+        generated += 1
+        colored_print(f"  Sprint Plan saved to {output_file.name}", Fore.GREEN)
+    except Exception as e:
+        failed += 1
+        colored_print(f"  Error generating Sprint Plan: {e}", Fore.RED)
+
+    colored_print(f"\n{GENERATE_ALL_SUCCESS.format(total=generated)}", Fore.GREEN)
+    if failed > 0:
+        colored_print(f"  {failed} document(s) failed to generate.", Fore.YELLOW)
+    colored_print(GENERATE_ALL_SAVED.format(project_dir=project_dir.resolve()), Fore.GREEN)
+
+
 def main():
     # Configuration is automatically loaded when imported
     
@@ -1922,7 +2199,7 @@ def main():
         epilog="""Examples:
 
   PRD Management:
-    auto-prdgen prd-init                      # Interactively generate a new PRD
+    auto-prdgen prd-init                      # Interactively generate a comprehensive PRD (24 sections!)
     auto-prdgen prd-init --num-questions 5    # Generate PRD, AI asks up to 5 follow-up questions
     auto-prdgen prd-update                    # Modify an existing PRD
     auto-prdgen prd-compare                   # Show differences between PRD versions
@@ -1933,20 +2210,37 @@ def main():
     auto-prdgen task-init                     # Convert PRD to a detailed list of tasks
     auto-prdgen task-init --level simple      # Convert PRD to a high-level list of tasks (epics)
     auto-prdgen task-research                 # Generate detailed research-backed tasks (default)
-    auto-prdgen task-research --level detailed  # Explicitly generate detailed research-backed tasks
-    auto-prdgen task-research --level simple    # Generate fewer, high-level research-backed epics (all fields populated)
     auto-prdgen task-next                     # Get AI recommendation for the next logical task
     auto-prdgen task-update                   # Update task status, details, etc.
     auto-prdgen task-view                     # Display tasks with filtering options
-    auto-prdgen task-expand --id <task_id>    # Use AI to break down a complex task into subtasks
+    auto-prdgen task-expand --id <task_id>    # Break down a complex task into subtasks
     auto-prdgen task-deps --id <X> --add --depends-on <Y> # Task X depends on Task Y
-    auto-prdgen task-complexity --id <task_id>  # Analyze complexity of a specific task
-    auto-prdgen task-complexity --all           # Analyze complexity of all tasks
+    auto-prdgen task-complexity --all         # Analyze complexity of all tasks
     auto-prdgen task-export                   # Export tasks (Jira, Trello, GitHub Issues)
+
+  Architecture & Design:
+    auto-prdgen arch-gen                      # Generate system architecture document
+    auto-prdgen tech-stack                    # Get AI-powered tech stack recommendations
+    auto-prdgen design-spec                   # Generate complete design specification
+    auto-prdgen api-design                    # Generate API design with endpoint specs
+    auto-prdgen db-schema                     # Generate database schema with SQL definitions
+    auto-prdgen user-flows                    # Generate user flow documentation
+
+  Engineering & Planning:
+    auto-prdgen agent-skills                  # Generate AI agent skills & automation doc
+    auto-prdgen sprint-plan                   # Generate sprint planning document
+    auto-prdgen testing-strategy              # Generate comprehensive testing strategy
+    auto-prdgen security-audit                # Generate security audit & threat model
+    auto-prdgen impl-guide                    # Generate step-by-step implementation guide
+    auto-prdgen cost-estimation               # Generate cost estimation & resource plan
+    auto-prdgen competitive-analysis          # Generate competitive analysis document
+
+  All-in-One:
+    auto-prdgen full-spec                     # Generate complete unified product spec
+    auto-prdgen generate-all                  # Generate ALL documents at once (13+ docs!)
 
   Natural Language Interface:
     auto-prdgen nl-command create a new prd   # Execute command via natural language
-    auto-prdgen nl-command show me my tasks --suggest-only # Interpret and suggest command
 
   General:
     auto-prdgen <command> --help              # Show help for a specific command
@@ -2253,6 +2547,130 @@ def main():
         help="Project name (for non-interactive mode)"
     )
     research_tasks_parser.set_defaults(func=handle_research_backed_tasks)
+
+    # ============================================================
+    # NEW ENHANCED COMMANDS
+    # ============================================================
+
+    # Architecture Generation
+    arch_gen_parser = subparsers.add_parser(
+        "arch-gen",
+        help="Generate a comprehensive system architecture document from PRD (components, data flow, infrastructure, security, observability)."
+    )
+    arch_gen_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    arch_gen_parser.set_defaults(func=handle_arch_gen)
+
+    # Tech Stack Recommendation
+    tech_stack_parser = subparsers.add_parser(
+        "tech-stack",
+        help="Generate AI-powered tech stack recommendations (frontend, backend, database, infrastructure, AI/ML, DevOps)."
+    )
+    tech_stack_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    tech_stack_parser.set_defaults(func=handle_tech_stack)
+
+    # Design Specification
+    design_spec_parser = subparsers.add_parser(
+        "design-spec",
+        help="Generate a complete design specification (design system, components, layouts, accessibility, motion design)."
+    )
+    design_spec_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    design_spec_parser.set_defaults(func=handle_design_spec)
+
+    # API Design
+    api_design_parser = subparsers.add_parser(
+        "api-design",
+        help="Generate a complete API design document (endpoints, schemas, auth, webhooks, error handling)."
+    )
+    api_design_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    api_design_parser.set_defaults(func=handle_api_design)
+
+    # Database Schema Design
+    db_schema_parser = subparsers.add_parser(
+        "db-schema",
+        help="Generate a complete database schema design (ERD, SQL schemas, indexes, migrations, scaling)."
+    )
+    db_schema_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    db_schema_parser.set_defaults(func=handle_db_schema)
+
+    # Agent Skills Generation
+    agent_skills_parser = subparsers.add_parser(
+        "agent-skills",
+        help="Generate AI agent skills & automation document (agent roles, SKILL.md definitions, workflows, orchestration)."
+    )
+    agent_skills_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    agent_skills_parser.set_defaults(func=handle_agent_skills)
+
+    # Sprint Planning
+    sprint_plan_parser = subparsers.add_parser(
+        "sprint-plan",
+        help="Generate a sprint planning document (sprint breakdown, velocity, milestones, release planning)."
+    )
+    sprint_plan_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    sprint_plan_parser.set_defaults(func=handle_sprint_plan)
+
+    # User Flow Documentation
+    user_flows_parser = subparsers.add_parser(
+        "user-flows",
+        help="Generate user flow documentation (critical flows, screen inventory, state machines, notifications)."
+    )
+    user_flows_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    user_flows_parser.set_defaults(func=handle_user_flows)
+
+    # Testing Strategy
+    testing_strategy_parser = subparsers.add_parser(
+        "testing-strategy",
+        help="Generate a comprehensive testing strategy (unit, integration, e2e, performance, security, accessibility)."
+    )
+    testing_strategy_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    testing_strategy_parser.set_defaults(func=handle_testing_strategy)
+
+    # Security Audit
+    security_audit_parser = subparsers.add_parser(
+        "security-audit",
+        help="Generate a security audit document (threat model, STRIDE, OWASP Top 10, compliance, incident response)."
+    )
+    security_audit_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    security_audit_parser.set_defaults(func=handle_security_audit)
+
+    # Implementation Guide
+    impl_guide_parser = subparsers.add_parser(
+        "impl-guide",
+        help="Generate an implementation guide (project structure, build order, coding patterns, deployment)."
+    )
+    impl_guide_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    impl_guide_parser.set_defaults(func=handle_impl_guide)
+
+    # Cost Estimation
+    cost_est_parser = subparsers.add_parser(
+        "cost-estimation",
+        help="Generate a cost estimation document (infrastructure, third-party services, team, TCO)."
+    )
+    cost_est_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    cost_est_parser.set_defaults(func=handle_cost_estimation)
+
+    # Competitive Analysis
+    comp_analysis_parser = subparsers.add_parser(
+        "competitive-analysis",
+        help="Generate a competitive analysis document (market landscape, competitor matrix, strategic recommendations)."
+    )
+    comp_analysis_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    comp_analysis_parser.set_defaults(func=handle_competitive_analysis)
+
+    # Full Specification (everything in one document)
+    full_spec_parser = subparsers.add_parser(
+        "full-spec",
+        help="Generate a complete unified product specification combining PRD, architecture, design, API, DB, and more."
+    )
+    full_spec_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    full_spec_parser.set_defaults(func=handle_full_spec)
+
+    # Generate All Documents
+    generate_all_parser = subparsers.add_parser(
+        "generate-all",
+        help="Generate ALL documents at once (architecture, tech stack, design, API, DB, testing, security, and more)."
+    )
+    generate_all_parser.add_argument("--project-name", type=str, help="Project name (for non-interactive mode)")
+    generate_all_parser.set_defaults(func=handle_generate_all)
 
     args = parser.parse_args()
 
